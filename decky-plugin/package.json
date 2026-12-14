@@ -1,6 +1,6 @@
 {
   "name": "familiar",
-  "version": "0.2.0-beta.1",
+  "version": "0.2.0-beta.2",
   "description": "Familiar: a co-pilot that watches your game and tells you what matters.",
   "type": "module",
   "private": true,
