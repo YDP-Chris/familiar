@@ -71,13 +71,19 @@ def test_page_serves_the_file_at_its_token_only(ls):
     s = page.start()
     try:
         assert s["active"] and s["url"].startswith("http://127.0.0.1:")
-        status, headers, body = get(s["url"])
+        status, headers, body = get(s["url"])  # the page with the two buttons
+        assert status == 200 and headers["Content-Type"].startswith("text/html")
+        assert b"Report a bug" in body and b"github.com/YDP-Chris/familiar/issues/new" in body
+        assert page.status()["downloads"] == 0
+        status, headers, body = get(s["url"] + "/logs.txt")
         assert status == 200 and body == b"the logs\n"
         assert headers["Content-Type"].startswith("text/plain")
         assert "attachment" in headers["Content-Disposition"]
         assert page.status()["downloads"] == 1
         base = s["url"].rsplit("/", 1)[0]
-        for wrong in ("/", "/nope", "/" + s["url"].rsplit("/", 1)[1] + "x"):
+        token = s["url"].rsplit("/", 1)[1]
+        for wrong in ("/", "/nope", "/" + token + "x", "/" + token + "x/logs.txt",
+                      "/nope/logs.txt", "/" + token + "/other.txt"):
             with pytest.raises(urllib.error.HTTPError) as e:
                 get(base + wrong)
             assert e.value.code == 404
@@ -138,3 +144,23 @@ def test_plugin_log_text_has_the_install_and_no_key(tmp_path, monkeypatch):
     assert KEY not in text and "Vortigan" not in text
     s = asyncio.run(p.log_page_status())
     assert s["active"] is False
+
+
+def test_report_url_fills_the_bug_form(ls):
+    import urllib.parse as up
+    text = ("Familiar logs, today\nVersion: 0.2.0-beta.1\nSteamOS: 3.9.8\nInstall: plugin\n"
+            "Watcher: running\n\n===== Watcher log =====\nfamiliar: captured x.jpg\n"
+            "familiar: API error: overloaded\nfamiliar: API error: overloaded\n"
+            + "".join(f"familiar: capture failed {i}\n" for i in range(30)))
+    url = ls.report_url(text)
+    assert url.startswith("https://github.com/YDP-Chris/familiar/issues/new?")
+    q = up.parse_qs(up.urlsplit(url).query)
+    assert q["template"] == ["bug.yml"] and q["version"] == ["0.2.0-beta.1"]
+    logs = q["logs"][0]
+    assert "Version 0.2.0-beta.1, SteamOS 3.9.8, plugin install, watcher running." in logs
+    assert "capture failed 29" in logs and "capture failed 14" not in logs  # newest 15
+    assert "API error" not in logs  # older than the newest 15
+    assert "captured x.jpg" not in logs  # not an error
+    assert len(url) < 6000
+    assert "No errors in the logs." in up.parse_qs(up.urlsplit(
+        ls.report_url('Version: 1\n{"key_ok": true, "last_error": null}\n')).query)["logs"][0]

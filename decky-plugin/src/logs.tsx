@@ -41,7 +41,7 @@ export function LogsSection() {
 
   return (
     <PanelSection title="Help">
-      <Line>Something not working? Share your logs and attach the file to a bug report.</Line>
+      <Line>Something not working? Share your logs to report a bug from your phone or laptop.</Line>
       {page?.active ? (
         <>
           <PanelSectionRow>
@@ -49,11 +49,11 @@ export function LogsSection() {
               <QrCode text={page.url} />
             </div>
           </PanelSectionRow>
-          <Line color={BONE}>Scan this, or open the link on a laptop, to download the logs.</Line>
+          <Line color={BONE}>Scan this, or open the link on a laptop. Report a bug fills in the version and the latest errors for you.</Line>
           <Line>{page.url}</Line>
           <Line>
             Same Wi-Fi only. No API key, no screenshots, no player name.{" "}
-            {page.downloads > 0 ? "Downloaded. " : ""}Closes in {timeLeft(page.expires, now)}.
+            Closes in {timeLeft(page.expires, now)}.
           </Line>
           <PanelSectionRow>
             <ButtonItem layout="below" onClick={close}>

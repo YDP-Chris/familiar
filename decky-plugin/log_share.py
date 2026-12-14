@@ -4,13 +4,17 @@ Deck by a phone or laptop on the same Wi-Fi.
 The panel's Share logs button builds the file once (a snapshot, never the API key,
 screenshots, recaps or build files; the player's name and anything shaped like a key
 are removed) and serves it for a few minutes at a URL with a random one-time token,
-shown as a QR code, the same way the key page works (key_entry.py). Other paths get
-404, and the page closes when the time is up or the panel closes it.
+shown as a QR code, the same way the key page works (key_entry.py). That link opens a
+small page with two buttons: Report a bug opens GitHub's bug form with the version and
+the latest errors filled in (the player types what went wrong and submits it), and
+Download the logs gets the whole file. Other paths get 404, and the page closes when
+the time is up or the panel closes it.
 """
 
 from __future__ import annotations
 
 import hmac
+import html
 import json
 import re
 import secrets
@@ -29,6 +33,11 @@ PAGE_SECONDS = 300
 MAX_LINES = 400  # from the end of each log
 KEY_SHAPE = re.compile(r"sk-ant-[A-Za-z0-9_\-]+")
 NAME_LINE = re.compile(r'^(\s*player_name\s*=\s*).*$', re.M)
+ISSUE_URL = "https://github.com/YDP-Chris/familiar/issues/new"
+ERROR_LINE = re.compile(r"error|fail|traceback|exception|refused|not ok|cap .*reached", re.I)
+NO_ERROR = re.compile(r'"(last_)?error": (null|"")')  # the status file with no error
+MAX_ERRORS = 15  # lines in the bug form; the URL must stay short
+MAX_ERROR_CHARS = 200
 
 
 @dataclass(frozen=True)
@@ -91,6 +100,61 @@ def collect(header: dict[str, str], sources: list[Source], usage: Path | None,
         body = tail(s.path, s.lines) if s.path else "(missing)"
         parts.append(f"\n===== {s.label} =====\n{body}")
     return scrub("\n".join(parts) + "\n", player_name)
+
+
+def header_value(text: str, name: str) -> str:
+    m = re.search(rf"^{re.escape(name)}: (.*)$", text, re.M)
+    return m.group(1).strip() if m else ""
+
+
+def report_url(text: str, base: str = ISSUE_URL) -> str:
+    """GitHub's bug form, filled in from the (already scrubbed) logs file: the version,
+    the install and the newest error lines. The player adds what went wrong."""
+    errors: list[str] = []
+    for line in text.splitlines():
+        line = line.strip()[:MAX_ERROR_CHARS]
+        if (line and ERROR_LINE.search(line) and not NO_ERROR.search(line)
+                and line not in errors):
+            errors.append(line)
+    errors = errors[-MAX_ERRORS:]
+    lines = [f"Version {header_value(text, 'Version') or '?'}, "
+             f"SteamOS {header_value(text, 'SteamOS') or '?'}, "
+             f"{header_value(text, 'Install') or '?'} install, "
+             f"watcher {header_value(text, 'Watcher') or '?'}."]
+    lines += ["", "Latest errors:" if errors else "No errors in the logs.", ""]
+    if errors:
+        lines += ["```", *errors, "```"]
+    lines += ["", "(The full logs file can be downloaded from the same page on the Deck.)"]
+    query = {"template": "bug.yml", "version": header_value(text, "Version"),
+             "logs": "\n".join(lines)}
+    return f"{base}?{urllib.parse.urlencode(query)}"
+
+
+PAGE = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Familiar logs</title>
+<style>
+body {{ background: #15171A; color: #E6E1D6; font: 16px/1.5 Inter, system-ui, sans-serif;
+       max-width: 30em; margin: 2em auto; padding: 0 1em; }}
+h1 {{ font-size: 1.3em; }}
+a.button {{ display: block; text-align: center; padding: .8em; margin: 1em 0;
+           border-radius: .4em; text-decoration: none; font-weight: 600; }}
+a.primary {{ background: #7BE08A; color: #15171A; }}
+a.secondary {{ border: 1px solid #8A8F98; color: #E6E1D6; }}
+p.small {{ color: #8A8F98; font-size: .9em; }}
+</style></head><body>
+<h1>Familiar: report a problem</h1>
+<p>Report a bug opens a form on GitHub with your Familiar version and the latest
+errors already filled in. Say what went wrong, then submit it. You need a GitHub
+account.</p>
+<a class="button primary" href="{report}" rel="noreferrer">Report a bug</a>
+<a class="button secondary" href="{file}" download>Download the logs</a>
+<p class="small">The logs have no API key, no screenshots and no player name. This
+page closes in a few minutes.</p>
+</body></html>
+"""
 
 
 class LogPage:
@@ -173,11 +237,22 @@ class LogPage:
         server.shutdown()
         server.server_close()
 
-    def _token_ok(self, path: str) -> bool:
+    def _route(self, path: str) -> str:
+        """"page" for /<token>, "file" for /<token>/logs.txt, else ""."""
         with self.lock:
             token = self.token
         given = urllib.parse.urlsplit(path).path.lstrip("/")
-        return bool(token) and hmac.compare_digest(given.encode(), token.encode())
+        kind = "page"
+        if given.endswith("/logs.txt"):
+            given, kind = given[:-len("/logs.txt")], "file"
+        ok = bool(token) and hmac.compare_digest(given.encode(), token.encode())
+        return kind if ok else ""
+
+    def _page(self) -> bytes:
+        with self.lock:
+            body, token = self.body, self.token
+        return PAGE.format(report=html.escape(report_url(body.decode(errors="replace"))),
+                           file=html.escape(f"/{token}/logs.txt")).encode()
 
     def _download(self) -> bytes:
         with self.lock:
@@ -196,17 +271,24 @@ class LogPage:
                 pass  # the default writes each request line, with the token, to stderr
 
             def do_GET(self):  # noqa: N802
-                if not owner._token_ok(self.path):
+                route = owner._route(self.path)
+                if not route:
                     self.send_response(404)
                     self.send_header("Content-Length", "0")
                     self.send_header("Connection", "close")
                     self.end_headers()
                     return
-                body = owner._download() if self.command == "GET" else owner.body
-                name = time.strftime("familiar-logs-%Y%m%d-%H%M.txt")
                 self.send_response(200)
-                self.send_header("Content-Type", "text/plain; charset=utf-8")
-                self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+                if route == "page":
+                    body = owner._page()
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Security-Policy",
+                                     "default-src 'none'; style-src 'unsafe-inline'")
+                else:
+                    body = owner._download() if self.command == "GET" else owner.body
+                    name = time.strftime("familiar-logs-%Y%m%d-%H%M.txt")
+                    self.send_header("Content-Type", "text/plain; charset=utf-8")
+                    self.send_header("Content-Disposition", f'attachment; filename="{name}"')
                 self.send_header("Content-Length", str(len(body)))
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("Referrer-Policy", "no-referrer")

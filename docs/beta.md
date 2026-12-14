@@ -74,8 +74,11 @@ A typical evening of play is well under a dollar. **Answer quality** in Settings
 
 ## When something goes wrong
 
-1. Open Familiar's **Help** section and press **Share logs**. Scan the code, or open the link on a laptop on the same Wi-Fi, to download a small text file. It has no API key, no screenshots and no player name.
-2. [Open a bug report](https://github.com/YDP-Chris/familiar/issues/new/choose) and attach the file.
+1. Open Familiar's **Help** section and press **Share logs**.
+2. Scan the code with your phone, or open the link on a laptop on the same Wi-Fi.
+3. Press **Report a bug**. GitHub's bug form opens with your Familiar version and the latest errors filled in. Say what went wrong and submit it. You need a GitHub account.
+
+The same page has **Download the logs** for the whole file, if we ask for it. Nothing is sent until you submit, and the logs have no API key, no screenshots and no player name.
 
 Things worth reporting, beyond crashes:
 

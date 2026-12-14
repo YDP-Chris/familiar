@@ -37,8 +37,9 @@ The answer shows in a small banner in the top left and is spoken in your earbuds
 - **Gear check.** Snap several items within a few seconds and hear one line for all of them.
 - **A build file that keeps itself current.** Equip an upgrade and Familiar rewrites that gear line. Snap your character, paragon and skill screens and it fills in the rest. Every old version is kept.
 - **Cooldown cues.** "Wrath is up." when your ultimate is ready again in a fight, timed from your own button presses. No API call.
-- **A recap after playing.** When you close the game, she says the top things to change next time, checked against fight screenshots, and whether last time's advice took.
-- **A panel in the Quick Access menu.** On and off, the last answer and recap, your build, answer quality, spending and a monthly cap.
+- **A recap after playing.** When you close the game, she says the top things to change next time, checked against fight screenshots, and whether last time's advice took. Next time you start the game, she reminds you of the top one.
+- **Glyph catalog.** Snap a glyph's tooltip and it goes into your build file's list of glyphs owned, so advice knows what you have.
+- **A panel in the Quick Access menu.** On and off, the last answer and recap, your build, answer quality, spending and a monthly cap. Share logs reports a bug in two taps.
 
 ## Fast enough to use mid-fight
 
@@ -92,7 +93,7 @@ A typical evening is well under a dollar. Set a monthly cap in the panel and Fam
 - **Your key** stays on the Deck in a file only your user can read, and is sent only to Anthropic.
 - **Your voice** is turned into text on the Deck. The audio never leaves it.
 - **No server, no accounts, no analytics.** Recaps, build files and the spending log stay on the Deck.
-- **Bug reports.** Share logs in the Help section makes a text file you can attach. It has no key, no screenshots and no player name.
+- **Bug reports.** Share logs in the Help section opens a page on your phone or laptop: Report a bug fills in GitHub's form with the version and the latest errors, and you see everything before you submit it. The logs have no key, no screenshots and no player name.
 
 ## Questions
 
@@ -114,18 +115,33 @@ No. In Game Mode Familiar captures the screen itself. Leave L4, R4 and L5 unboun
 ## How it works
 
 ```mermaid
-flowchart LR
-    G([L4 back grip]) --> C[Capture the screen<br/>gamescope]
-    C --> A[Claude<br/>screenshot + your build file]
-    A --> B[Banner<br/>top left]
-    A --> V[Voice<br/>Piper on the Deck]
-    A -.->|item marked Equipped| F[(Build file)]
-    F --> A
-    P[Decky plugin] -->|starts, restarts| W{{Watcher}}
-    W --- C
+flowchart TB
+    subgraph ask["Ask, about 2 seconds"]
+        direction LR
+        a1(["L4: press<br/>R4: hold and ask"]) --> a2["Screenshot<br/>and your words,<br/>heard on the Deck"]
+        a2 --> a3{{"Claude, with<br/>your build file"}}
+        a3 --> a4["Banner and voice:<br/>Keep it. More Fury regen."]
+    end
+    subgraph build["Your build stays current"]
+        direction LR
+        b1(["Item comparisons,<br/>character, paragon,<br/>skill and glyph screens"]) --> b2{{"Claude reads<br/>what you wear"}}
+        b2 --> b3[("Build file<br/>updated, old<br/>versions kept")]
+    end
+    subgraph free["Free, never leaves the Deck"]
+        direction LR
+        f1(["L5"]) --> f2["The last answer again"]
+        f3(["Skill buttons"]) --> f4["Cooldown timers"] --> f5["Voice:<br/>Wrath is up."]
+    end
+    subgraph after["After you play"]
+        direction LR
+        r1(["Close the game,<br/>or 5 idle minutes"]) --> r2["Button counts and<br/>up to 8 fight screenshots"]
+        r2 --> r3{{"Claude"}} --> r4["Recap: spoken<br/>and in the panel"]
+        r4 -.-> r5["Next launch:<br/>its top change, spoken"]
+    end
+    ask ~~~ build ~~~ free ~~~ after
 ```
 
-The **Decky plugin** sets everything up on first run (its own Python, the voice, pinned and hash-checked downloads), runs the **watcher**, and shows the panel. The watcher reads the controller, captures the screen, calls Claude, and speaks.
+Claude sees only what you press for, plus the recap's fight screenshots. Repeats and cooldown cues never leave the Deck. The **Decky plugin** sets everything up on first run (its own Python, the voice, pinned and hash-checked downloads), runs the **watcher**, and shows the panel. The watcher reads the controller, captures the screen, calls Claude, and speaks.
 
 | Folder | What is in it |
 |---|---|
