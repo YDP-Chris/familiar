@@ -46,6 +46,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import key_entry  # noqa: E402
 import log_share  # noqa: E402
 import setup_env  # noqa: E402  (next to main.py; Decky only adds py_modules/ to the path)
+import updates  # noqa: E402
 
 MAX_VERDICT_WORDS = 4
 STALE_STATUS_SECONDS = 20  # the watcher writes status.json every 5 s
@@ -57,9 +58,10 @@ QUALITY_MODELS = {
 }
 # Rough cost of one live answer, used until the usage log has real ones.
 ESTIMATED_PER_PRESS = {"fast": 0.0004, "balanced": 0.0045, "best": 0.009}
-SWITCHES = ("enabled", "speak", "banner", "voice_enabled", "cleanup", "recap")
+SWITCHES = ("enabled", "speak", "banner", "voice_enabled", "cleanup", "recap", "updates")
 DEFAULTS = {"enabled": True, "quality": "balanced", "speak": True, "banner": True,
-            "voice_enabled": True, "cleanup": True, "recap": True, "monthly_cap": 0.0}
+            "voice_enabled": True, "cleanup": True, "recap": True, "updates": True,
+            "monthly_cap": 0.0}
 # Character settings: blank in settings.json means "as config.toml says".
 TEXT_SETTINGS = ("active_build", "target_build", "player_name")
 BUILD_NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,59}$")
@@ -276,6 +278,15 @@ def spending(path: Path, now: float) -> dict:
             "measured": bool(recent),
         }
     return {"today": spent_today, "month": spent_month, "per_press": per_press}
+
+
+def plugin_info(file: str, key: str) -> str:
+    """A field of the plugin's own package.json or plugin.json, or "?"."""
+    plugin_dir = Path(os.environ.get("DECKY_PLUGIN_DIR", Path(__file__).resolve().parent))
+    try:
+        return str(json.loads((plugin_dir / file).read_text())[key])
+    except (OSError, ValueError, KeyError):
+        return "?"
 
 
 def current_settings(path: Path) -> dict:
@@ -647,16 +658,33 @@ class Plugin:
             await self.watcher.stop()
             await self.watcher.start()
 
+    # Updates (updates.py): the panel asks on open; GitHub is asked at most once a day.
+    async def update_status(self, force: bool = False) -> dict:
+        """{'current', 'available', 'version', 'url', 'sha256', 'name', ...}. Asks
+        GitHub when the last answer is a day old (an hour after an error), or when
+        force is set, and never when the Check for updates switch is off."""
+        current = plugin_info("package.json", "version")
+        if not current_settings(settings_file(self.folders))["updates"]:
+            return {"current": current, "available": False, "off": True}
+        last = getattr(self, "update", None)
+        age = time.time() - getattr(self, "update_checked", 0.0)
+        wait = updates.RETRY_AFTER_ERROR if last and last.get("error") else updates.CHECK_EVERY
+        if force or last is None or age >= wait or last.get("current") != current:
+            result = await asyncio.to_thread(updates.check, current, setup_env.ssl_context())
+            self.update, self.update_checked = result, time.time()
+            if result.get("available"):
+                decky.logger.info(f"Familiar: {result['version']} is available")
+            elif result.get("error"):
+                decky.logger.info(f"Familiar: update check failed: {result['error']}")
+        return {**self.update, "name": plugin_info("plugin.json", "name"),
+                "checked": self.update_checked}
+
     # Share logs (log_share.py): a text file of the logs for a bug report, downloaded
     # by a phone or laptop on the same Wi-Fi from a one-time link.
     def _log_text(self) -> str:
         f = self.folders
         layout = getattr(self, "layout", None)
-        plugin_dir = Path(os.environ.get("DECKY_PLUGIN_DIR", Path(__file__).resolve().parent))
-        try:
-            version = json.loads((plugin_dir / "package.json").read_text())["version"]
-        except (OSError, ValueError, KeyError):
-            version = "?"
+        version = plugin_info("package.json", "version")
         os_release = log_share.tail(Path("/etc/os-release"), 0)
         steamos = next((line.split("=", 1)[1].strip('"') for line in os_release.splitlines()
                         if line.startswith("VERSION_ID=")), "?")

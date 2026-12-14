@@ -29,7 +29,7 @@ npm run build
 
 rm -rf "$STAGE" "$OUT/$FOLDER.zip"
 mkdir -p "$STAGE/dist" "$STAGE/defaults/familiar" "$STAGE/defaults/prompts" "$STAGE/defaults/builds"
-cp package.json main.py setup_env.py key_entry.py log_share.py requirements-core.lock requirements-talk.lock README.md "$STAGE/"
+cp package.json main.py setup_env.py key_entry.py log_share.py updates.py requirements-core.lock requirements-talk.lock README.md "$STAGE/"
 cp dist/index.js "$STAGE/dist/"
 # The name is in plugin.json and also baked into the built panel code: @decky/api
 # routes every backend call by it. Both must change, or Familiar Fresh's panel calls

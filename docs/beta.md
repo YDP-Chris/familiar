@@ -88,5 +88,5 @@ Things worth reporting, beyond crashes:
 
 ## Updating and removing
 
-- **Update:** install from the newer release's link the same way. Your key, build files and settings stay.
+- **Update:** when a new version is out, an Update section shows at the top of Familiar's panel. Press Update and confirm in Decky's prompt; Decky downloads it, checks it and installs it. Or install from the newer release's link the same way you installed it. Your key, build files and settings stay either way.
 - **Remove:** uninstall Familiar from Decky's plugin list. Its files are in `~/homebrew/data/familiar` and `~/homebrew/settings/familiar`; delete them too if you want everything gone, including your key.

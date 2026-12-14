@@ -11,6 +11,7 @@ import { addEventListener, callable, definePlugin, removeEventListener } from "@
 import { useEffect, useState } from "react";
 import { KeySection } from "./key";
 import { LogsSection } from "./logs";
+import { UpdateSection } from "./update";
 
 // Brand colors (docs/brand.md).
 const EYE_GREEN = "#7BE08A";
@@ -36,6 +37,7 @@ type Settings = {
   voice_enabled: boolean;
   cleanup: boolean;
   recap: boolean;
+  updates: boolean;
   monthly_cap: number;
 };
 type SetupState = "not_needed" | "needed" | "running" | "done" | "failed";
@@ -310,6 +312,14 @@ function SettingsSection({ state, change }: { state: State; change: (key: string
           onChange={(v) => change("recap", v)}
         />
       </PanelSectionRow>
+      <PanelSectionRow>
+        <ToggleField
+          label="Check for updates"
+          description="Asks GitHub once a day if a newer Familiar is out. Sends nothing about you."
+          checked={settings.updates}
+          onChange={(v) => change("updates", v)}
+        />
+      </PanelSectionRow>
     </PanelSection>
   );
 }
@@ -469,6 +479,7 @@ function Content() {
 
   return (
     <>
+    <UpdateSection />
     {state && <SetupSection setup={state.setup} onChange={setSetup} />}
     <StatusSection state={state} change={change} />
     <KeySection />

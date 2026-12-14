@@ -93,6 +93,7 @@ A typical evening is well under a dollar. Set a monthly cap in the panel and Fam
 - **Your key** stays on the Deck in a file only your user can read, and is sent only to Anthropic.
 - **Your voice** is turned into text on the Deck. The audio never leaves it.
 - **No server, no accounts, no analytics.** Recaps, build files and the spending log stay on the Deck.
+- **Updates.** Once a day the panel asks GitHub whether a newer Familiar is out. That request carries nothing about you, and Check for updates in Settings turns it off.
 - **Bug reports.** Share logs in the Help section opens a page on your phone or laptop: Report a bug fills in GitHub's form with the version and the latest errors, and you see everything before you submit it. The logs have no key, no screenshots and no player name.
 
 ## Questions
