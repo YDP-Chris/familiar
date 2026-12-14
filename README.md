@@ -170,7 +170,15 @@ Issues and pull requests are welcome. Some house rules:
 
 ## Thanks
 
-Built on [Decky Loader](https://decky.xyz), [Claude](https://www.anthropic.com/claude), [Piper](https://github.com/rhasspy/piper) for the voice, and [faster-whisper](https://github.com/SYSTRAN/faster-whisper) for hold to talk.
+Familiar stands on other people's work:
+
+- **Her voice** is Piper's Lessac voice, trained on audiobook recordings by **Catherine Byers**, released by **Lessac Technologies** through the [Centre for Speech Technology Research](https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/) at the University of Edinburgh. The recordings are licensed for non-commercial use only, which is how Familiar uses them: it is free and not sold.
+- [Piper](https://github.com/rhasspy/piper) speaks, with [eSpeak NG](https://github.com/espeak-ng/espeak-ng) behind it.
+- [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and OpenAI's [Whisper](https://github.com/openai/whisper) model hear R4 questions, on the Deck.
+- [Decky Loader](https://decky.xyz) runs the plugin and its panel.
+- [Claude](https://www.anthropic.com/claude) reads the screen and answers.
+
+Every library, model and dataset, with its license, is listed in [docs/third-party.md](docs/third-party.md).
 
 ## License
 

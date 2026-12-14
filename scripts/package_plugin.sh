@@ -54,6 +54,7 @@ cp "$REPO"/prompts/*.md "$STAGE/defaults/prompts/"
 cp "$REPO/builds/_template.md" "$STAGE/defaults/builds/"
 cp "$REPO/config.example.toml" "$STAGE/defaults/"
 cp "$REPO/LICENSE" "$STAGE/" 2>/dev/null || true
+cp "$REPO/docs/third-party.md" "$STAGE/THIRD_PARTY.md"
 
 cd "$OUT"
 python -m zipfile -c "$FOLDER.zip" "$FOLDER/"
