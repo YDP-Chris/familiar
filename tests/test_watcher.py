@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 import threading
 import time
@@ -112,10 +113,13 @@ def test_wait_until_written_returns_after_size_settles(tmp_path):
     assert path.stat().st_size == 1 + 3 * 4
 
 
-def test_example_config_names_an_existing_build_file():
+def test_example_config_names_a_build_that_can_start():
+    """A build name with no file in builds/ starts from the template."""
     with open(REPO / "config.example.toml", "rb") as f:
         cfg = tomllib.load(f)
-    assert (REPO / "builds" / f"{cfg['active_build']}.md").is_file()
+    assert re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,59}", cfg["active_build"])
+    assert (REPO / "builds" / f"{cfg['active_build']}.md").is_file() or (
+        REPO / "builds" / "_template.md").is_file()
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="flock is Linux only")

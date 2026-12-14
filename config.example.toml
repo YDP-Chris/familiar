@@ -1,7 +1,7 @@
 # Copied to ~/.config/familiar/config.toml by scripts/install.sh
 
 # File name in builds/ without .md
-active_build = "whirlwind-barbarian"
+active_build = "my-character"
 # A build you are collecting gear for in an Armory loadout, not wearing yet (file name
 # in builds/ without .md). Gear checks then say "Keep for later." for items that fit
 # it instead of "Salvage.". "" for none.
