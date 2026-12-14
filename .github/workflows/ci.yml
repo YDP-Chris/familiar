@@ -1,0 +1,72 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # release.yml runs these same checks before it builds a release.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: python (ruff, pytest, style)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install test dependencies
+        # Everything in requirements-dev.txt except faster-whisper: no test needs
+        # it (voice.py checks for it and imports it only to transcribe), and it
+        # pulls in a large download.
+        run: |
+          cat requirements.txt requirements-dev.txt \
+            | grep -v -e '^-r' -e '^faster-whisper' > "$RUNNER_TEMP/requirements-ci.txt"
+          pip install -r "$RUNNER_TEMP/requirements-ci.txt"
+      - run: ruff check .
+      - run: pytest -q
+      - run: python scripts/check_style.py
+
+  shell:
+    name: shell (shellcheck, systemd unit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck scripts/*.sh
+      - name: Verify the systemd user unit
+        if: hashFiles('deploy/familiar-watcher.service') != ''  # private repo only
+        run: |
+          # The unit points at %h/familiar/venv/bin/python and
+          # %h/familiar/repo/familiar/watcher.py, as install.sh lays them out
+          # on the Deck. Recreate that layout so verify can check the paths.
+          mkdir -p "$HOME/familiar/venv/bin"
+          ln -sf "$(command -v python3)" "$HOME/familiar/venv/bin/python"
+          ln -sfn "$GITHUB_WORKSPACE" "$HOME/familiar/repo"
+          systemd-analyze verify --user deploy/familiar-watcher.service
+
+  plugin:
+    name: plugin (tsc, build, package)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: decky-plugin/package-lock.json
+      - run: npm ci
+        working-directory: decky-plugin
+      - run: npx tsc --noEmit --skipLibCheck
+        working-directory: decky-plugin
+      - run: npm run build
+        working-directory: decky-plugin
+      - name: Package the plugin zip
+        run: bash scripts/package_plugin.sh familiar

@@ -1,0 +1,13 @@
+{
+  "name": "Familiar",
+  "author": "Yadkin Data Partners",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": [
+      "utility"
+    ],
+    "description": "Your loyal companion.",
+    "image": ""
+  }
+}

@@ -1,0 +1,91 @@
+# Copied to ~/.config/familiar/config.toml by scripts/install.sh
+
+# File name in builds/ without .md
+active_build = "whirlwind-barbarian"
+# A build you are collecting gear for in an Armory loadout, not wearing yet (file name
+# in builds/ without .md). Gear checks then say "Keep for later." for items that fit
+# it instead of "Salvage.". "" for none.
+target_build = ""
+# Your name, if you want answers and recaps to use it now and then. Blank: "the player".
+player_name = ""
+
+# Model for live answers. Sonnet 5.5 is as fast as Haiku 5.5 here (about 1.4 s)
+# and gives sharper build advice; claude-haiku-5-5 is about 20x cheaper.
+model = "claude-sonnet-5-5"
+live_effort = "low"
+max_tokens = 300
+poll_seconds = 0.5
+
+# Build reviews. Two or more build screens (stats, equipment, paragon board,
+# skill tree) taken close together go out as one review to a heavier model
+# once no new build screen has arrived for review_idle_seconds.
+# Reports are saved in ~/familiar/reviews/.
+review_model = "claude-sonnet-5-5"
+# review_max_tokens also covers the hidden thinking; long recaps need the room.
+review_max_tokens = 32000
+review_effort = "medium"
+review_idle_seconds = 45
+review_min_screens = 2
+review_max_screens = 40
+
+# Glyph catalog. Snap each glyph's tooltip in the paragon glyph tab; Familiar reads
+# it into ~/.config/familiar/glyphs.json (one entry per glyph, a new snap replaces
+# the old one) and writes the list into the build file under "Glyphs owned".
+glyph_catalog = true
+glyph_model = "claude-sonnet-5-5"
+
+# Hold-to-talk. Bind R4 to Screenshot in Steam Input, then hold it and ask a
+# question out loud; release to send it with the screenshot. A quick tap is a
+# normal press. The grip is read from the controller's raw report: R4 is byte 13,
+# mask 0x04. Speech-to-text is local Whisper (base.en, about 300 MB while loaded,
+# unloaded after whisper_idle_unload_seconds unused).
+voice_enabled = true
+voice_button_byte = 13
+voice_button_mask = 0x04
+# Self-capture: in Game Mode, Familiar takes the screenshot itself when L4 or R4
+# goes down (gamescope's own screenshot), so set L4 and R4 to nothing in Steam
+# Input. In Desktop Mode it falls back to Steam's screenshots, which need L4 and
+# R4 bound to Screenshot.
+self_capture = true
+
+# L5 repeats the last answer (banner and voice, no API call). Leave L5
+# unbound in Steam Input. It is byte 9, mask 0x80 of the controller report.
+repeat_button_byte = 9
+repeat_button_mask = 0x80
+whisper_model = "base.en"
+whisper_idle_unload_seconds = 600
+
+# On-screen banner: each answer also shows in the top left corner over the
+# game for 6 to 14 seconds, depending on length. Needs the desktop session.
+banner = true
+
+# Screenshot cleanup: when the build file is updated (the Deck's copy in
+# ~/.config/familiar/builds/), delete the game's screenshots taken before it, and their thumbnails. Only
+# the game's Steam screenshot folder is touched. To keep one, copy it
+# elsewhere, such as ~/familiar/keep/. Preview with: python familiar/cleanup.py --dry-run
+cleanup = true
+cleanup_app_ids = ["2344520"]
+
+# When an item comparison shows an Equipped item the build file does not name,
+# rewrite that slot's line from the screenshot (one Sonnet call, about $0.02).
+build_updates = true
+
+# After each recap, copy the build file, recaps and build reviews into
+# ~/familiar/data (a git clone of a private repo with its own push key) and push.
+# Does nothing if that folder is not set up.
+backup = true
+
+# When the game starts, say the top change from the last recap.
+focus_line = true
+# Say "<skill> is up." when the cooldown of the skill on these buttons ends, in a
+# fight. The skill and its cooldown come from the build file. Cues play one at a
+# time. [] turns cues off. Shouts too, for example: ["RT", "LT", "RB"]
+cooldown_cues = ["RT"]
+
+# Voice (Piper). Leave piper_voice unset to run toast-only.
+speak = true
+# piper_bin = "/home/deck/familiar/piper/piper"
+# piper_voice = "/home/deck/familiar/voices/en_US-lessac-medium.onnx"
+
+# Steam screenshots root; the watcher scans */760/remote/** under it
+# screenshot_root = "/home/deck/.local/share/Steam/userdata"

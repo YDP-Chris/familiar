@@ -1,0 +1,12 @@
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["backup", "build", "cues", "glyphs", "llm", "paths", "tts", "review", "usage", "watcher", "voice", "cleanup", "banner", "capture", "settings", "session"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+key
+*.key
+config.toml
+!config.example.toml
+*.wav
+*.onnx
+piper/
+
+# Agent worktrees (Claude Code)
+.claude/worktrees/
+out/

@@ -1,0 +1,71 @@
+name: release
+
+# Push a tag like v0.2.0 or v0.2.0-beta.1 to build the plugin zip and publish it
+# as a GitHub Release. See docs/releasing.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: tag matches package.json
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare the tag with decky-plugin/package.json
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(python3 -c 'import json; print(json.load(open("decky-plugin/package.json"))["version"])')"
+          if [ "$tag" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match decky-plugin/package.json version $version"
+            exit 1
+          fi
+          echo "Version $version"
+
+  checks:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: build and publish
+    needs: [version, checks]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: decky-plugin/package-lock.json
+      - run: npm ci
+        working-directory: decky-plugin
+      - name: Package the plugin zip
+        run: bash scripts/package_plugin.sh familiar
+      - name: Write SHA256SUMS
+        working-directory: out
+        run: |
+          sha256sum familiar.zip > SHA256SUMS
+          cat SHA256SUMS
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          flags=()
+          case "$version" in
+            *-*) flags+=(--prerelease) ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" out/familiar.zip out/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "Familiar $version" \
+            --generate-notes \
+            "${flags[@]}"
