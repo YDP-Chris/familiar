@@ -1,0 +1,17 @@
+name: Idea or feedback
+description: Something that would make Familiar more useful, or that felt wrong to use.
+labels: [feedback]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you change?
+      description: What you were doing in game, and what you wished Familiar had said or done.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does it matter to you?
+    validations:
+      required: false

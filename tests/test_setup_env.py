@@ -254,8 +254,9 @@ def test_new_pins_reinstall_core(se, layout, fake):
 # Repair
 
 
-def test_repair_rebuilds_venv_after_python_update(se, layout, fake):
+def test_repair_rebuilds_venv_after_python_update(se, layout, fake, monkeypatch):
     run(se, layout)
+    monkeypatch.setattr(se, "LOCK_PYTHONS", ("3.14", "3.15"))  # a release with 3.15 locks
     stale = layout.venv / "lib" / "python3.14" / "old.py"
     stale.parent.mkdir(parents=True)
     stale.write_text("")
@@ -602,3 +603,13 @@ def test_legacy_install_has_no_talk_download(plugin):
     p.talk_task = None
     assert asyncio.run(p.talk_status()) == {"state": "not_needed"}
     assert asyncio.run(p.start_talk_install()) == {"state": "not_needed"}
+
+
+def test_unsupported_python_stops_with_a_clear_message(se, layout, fake):
+    fake.version = "3.13"
+    status = run(se, layout)
+    assert status["state"] == "failed" and "Update SteamOS" in status["error"]
+    assert "pip" not in fake.calls
+    fake.version = "3.16"
+    status = run(se, layout)
+    assert status["state"] == "failed" and "newest Familiar release" in status["error"]

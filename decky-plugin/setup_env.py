@@ -115,6 +115,8 @@ DOWNLOAD_TIMEOUT = 60  # seconds without data before a download gives up
 CHUNK = 1 << 16
 LOG_TAIL = 4000  # characters of each command's output kept in setup.log
 
+# The Python versions the requirement locks have wheels for (they pin one file each).
+LOCK_PYTHONS = ("3.14",)
 VERSION_CODE = "import sys; print('%d.%d' % sys.version_info[:2])"
 PYTHON_CHECK = "import sys, venv, ensurepip; print('%d.%d' % sys.version_info[:2])"
 IMPORT_CHECK = "import anthropic, numpy, PIL"
@@ -349,6 +351,20 @@ class Setup:
         except SetupError as e:
             raise SetupError("SteamOS's Python is missing venv or ensurepip. "
                              "Update SteamOS and try again.") from e
+        self.check_supported(self.system_version)
+
+    @staticmethod
+    def check_supported(version: str) -> None:
+        """Stop with a clear message before pip fails on wheels for another Python."""
+        if version in LOCK_PYTHONS:
+            return
+        def key(v: str) -> tuple[int, ...]:
+            return tuple(int(x) for x in v.split(".") if x.isdigit())
+        if version and key(version) > key(LOCK_PYTHONS[-1]):
+            raise SetupError(f"SteamOS now has Python {version}, which this Familiar does not "
+                             "support yet. Install the newest Familiar release.")
+        raise SetupError(f"SteamOS has Python {version or 'of an unknown version'}, and Familiar "
+                         f"needs {' or '.join(LOCK_PYTHONS)}. Update SteamOS and try again.")
 
     def venv_problem(self) -> str:
         """Why the venv cannot be used as is, or "" when it is fine."""

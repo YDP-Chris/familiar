@@ -44,6 +44,7 @@ import decky
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import key_entry  # noqa: E402
+import log_share  # noqa: E402
 import setup_env  # noqa: E402  (next to main.py; Decky only adds py_modules/ to the path)
 
 MAX_VERDICT_WORDS = 4
@@ -646,6 +647,52 @@ class Plugin:
             await self.watcher.stop()
             await self.watcher.start()
 
+    # Share logs (log_share.py): a text file of the logs for a bug report, downloaded
+    # by a phone or laptop on the same Wi-Fi from a one-time link.
+    def _log_text(self) -> str:
+        f = self.folders
+        layout = getattr(self, "layout", None)
+        plugin_dir = Path(os.environ.get("DECKY_PLUGIN_DIR", Path(__file__).resolve().parent))
+        try:
+            version = json.loads((plugin_dir / "package.json").read_text())["version"]
+        except (OSError, ValueError, KeyError):
+            version = "?"
+        os_release = log_share.tail(Path("/etc/os-release"), 0)
+        steamos = next((line.split("=", 1)[1].strip('"') for line in os_release.splitlines()
+                        if line.startswith("VERSION_ID=")), "?")
+        logs = Path(os.environ.get("DECKY_PLUGIN_LOG_DIR", "/nonexistent"))
+        plugin_logs = sorted(logs.glob("*.log"), key=lambda p: p.stat().st_mtime)
+        sources = [
+            log_share.Source("Status", status_file(f), 0),
+            log_share.Source("Settings", settings_file(f), 0),
+            log_share.Source("config.toml", f.config / "config.toml", 0),
+            log_share.Source("Setup", layout.runtime / "setup.json" if layout else None, 0),
+            log_share.Source("Hold to talk", layout.runtime / "talk.json" if layout else None, 0),
+            log_share.Source("Setup log", layout.runtime / "setup.log" if layout else None, 100),
+            log_share.Source("Watcher log", f.cache / "watcher.log"),
+            log_share.Source("Plugin log", plugin_logs[-1] if plugin_logs else None),
+        ]
+        header = {"Version": version, "SteamOS": steamos,
+                  "Install": "plugin" if layout else "developer",
+                  "Watcher": getattr(getattr(self, "watcher", None), "state", "?")}
+        name = builds(f, settings_file(f))["player_name"]
+        return log_share.collect(header, sources, usage_file(f), player_name=name)
+
+    def _log_page(self) -> "log_share.LogPage":
+        if getattr(self, "log_page", None) is None:
+            self.log_page = log_share.LogPage(self._log_text, log=decky.logger.info)
+        return self.log_page
+
+    async def start_log_page(self) -> dict:
+        """Open the logs page for a few minutes: {'active', 'url', 'expires', ...}."""
+        return await asyncio.to_thread(self._log_page().start)
+
+    async def stop_log_page(self) -> dict:
+        return self._log_page().stop()
+
+    async def log_page_status(self) -> dict:
+        return self._log_page().status()
+
     async def _unload(self):
         """Decky kills the plugin 5 s after asking it to stop, so every part here is
         quick and bounded, and logged, to find any part that is not."""
@@ -658,6 +705,8 @@ class Plugin:
         if getattr(self, "key_page", None):
             self.key_page.stop()
             step("key page closed")
+        if getattr(self, "log_page", None):
+            self.log_page.stop()
         self.supervisor.cancel()
         for task in (self.setup_task, getattr(self, "talk_task", None)):
             if task:

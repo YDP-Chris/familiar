@@ -1,0 +1,51 @@
+name: Something went wrong
+description: A crash, a wrong answer, setup that failed, or anything that did not work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Before you start: open Familiar's **Help** section on the Deck, press **Share logs**, and download the file on this device. It has no API key, no screenshots and no player name.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, and what Familiar said or did. For a wrong answer, what was on screen.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - Setup or install
+        - API key
+        - L4 answer or gear check
+        - R4 hold to talk
+        - Cooldown cues or the focus line
+        - Build review or build file
+        - Recap
+        - The panel
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Drag the file from Share logs here. A screenshot of the game helps too, if it is about an answer.
+      placeholder: familiar-logs-....txt
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Familiar version
+      description: At the top of the logs file, or in Decky's plugin list.
+      placeholder: 0.2.0-beta.1

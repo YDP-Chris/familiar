@@ -36,7 +36,7 @@ function statusLine(s: KeyStatus): { text: string; color: string } {
 }
 
 // A QR code as an inline SVG: black on white with a 4 module quiet zone, so phones read it.
-function QrCode({ text, size = 200 }: { text: string; size?: number }) {
+export function QrCode({ text, size = 200 }: { text: string; size?: number }) {
   const qr = qrcode(0, "M");
   qr.addData(text);
   qr.make();
@@ -55,12 +55,12 @@ function QrCode({ text, size = 200 }: { text: string; size?: number }) {
   );
 }
 
-function timeLeft(expires: number, now: number): string {
+export function timeLeft(expires: number, now: number): string {
   const s = Math.max(0, Math.round(expires - now / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-function Line({ children, color = FUR_GREY }: { children: React.ReactNode; color?: string }) {
+export function Line({ children, color = FUR_GREY }: { children: React.ReactNode; color?: string }) {
   return (
     <PanelSectionRow>
       <div style={{ fontSize: "12px", lineHeight: "1.4", color, overflowWrap: "anywhere" }}>{children}</div>

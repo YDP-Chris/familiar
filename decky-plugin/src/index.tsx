@@ -10,6 +10,7 @@ import {
 import { addEventListener, callable, definePlugin, removeEventListener } from "@decky/api";
 import { useEffect, useState } from "react";
 import { KeySection } from "./key";
+import { LogsSection } from "./logs";
 
 // Brand colors (docs/brand.md).
 const EYE_GREEN = "#7BE08A";
@@ -501,6 +502,7 @@ function Content() {
     {state && <CharacterSection state={state} change={change} />}
     {state && <SettingsSection state={state} change={change} />}
     {state && <SpendingSection state={state} change={change} />}
+    <LogsSection />
     </>
   );
 }
